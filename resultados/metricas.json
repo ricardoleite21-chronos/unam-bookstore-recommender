@@ -1,0 +1,44 @@
+{
+  "leitor_exemplo": 42,
+  "recomendacoes_exemplo": [
+    "História · Volume 15",
+    "História · Volume 29",
+    "História · Volume 20",
+    "História · Volume 26",
+    "História · Volume 16"
+  ],
+  "origem": "sintetica",
+  "livros": 180,
+  "compras": 10800,
+  "leituras": 7126,
+  "particoes": [
+    {
+      "pedidos": 3600,
+      "receita_centavos": 19240090
+    },
+    {
+      "pedidos": 3600,
+      "receita_centavos": 19090760
+    },
+    {
+      "pedidos": 3600,
+      "receita_centavos": 19394303
+    }
+  ],
+  "receita_centavos": 57725153,
+  "corte": "2025-03-01",
+  "leitores_teste": 720,
+  "metricas": {
+    "Popularidade": {
+      "hit_rate@5": 0.0763888888888889,
+      "recall@5": 0.02685185185185185,
+      "ndcg@5": 0.023648908047413725
+    },
+    "Coocorrência": {
+      "hit_rate@5": 0.4013888888888889,
+      "recall@5": 0.14907407407407408,
+      "ndcg@5": 0.12312269750459197
+    }
+  },
+  "reconciliacao": "totais de venda e agregados de coocorrência conferidos"
+}

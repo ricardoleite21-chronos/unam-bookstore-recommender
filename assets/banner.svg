@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="245" viewBox="0 0 1100 245" role="img" aria-labelledby="title">
+<title id="title">Livraria Digital: Sistemas Intensivos em Dados</title>
+<rect width="1100" height="245" rx="24" fill="#14283a"/>
+<rect x="50" y="48" width="7" height="128" rx="3" fill="#58d5bf"/>
+<text x="78" y="67" fill="#73dfce" font-family="sans-serif" font-size="20">PORTFÓLIO • ENGENHARIA DE DADOS</text>
+<text x="75" y="123" fill="#fff" font-family="sans-serif" font-size="50" font-weight="bold">Livraria Digital</text>
+<text x="78" y="163" fill="#d1e5f5" font-family="sans-serif" font-size="24">Recomendação de leitura e arquitetura de dados</text>
+<path d="M780 73h52l16 15v75h-68zM863 83h53l14 15v65h-67zM945 65h55l16 16v82h-71z" stroke="#73dfce" stroke-width="4" fill="none"/>
+<path d="M0 195h1100" stroke="#385267"/>
+<text x="78" y="222" fill="#d1e5f5" font-family="sans-serif" font-size="17">Reprodução autoral inspirada na UNAM • Dados sintéticos • Processamento paralelo local</text>
+</svg>
