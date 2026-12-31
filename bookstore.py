@@ -29,7 +29,8 @@ class Sale:
 
 
 def synthesize():
-    rng = random.Random(31)
+    # PRNG determinístico apenas para dados sintéticos, sem finalidade criptográfica.
+    rng = random.Random(31)  # nosec B311
     books = {}
     for g, genre in enumerate(GENRES):
         for i in range(30):
@@ -112,7 +113,7 @@ def profile(inputs):
 def aggregate(parts):
     hist, hold, counts, pairs = {}, {}, Counter(), Counter()
     for h, t, c, p, _ in parts:
-        if hist.keys() & h.keys() or hold.keys() & t.keys():
+        if (hist.keys() | hold.keys()) & (h.keys() | t.keys()):
             raise ValueError("Leitor duplicado entre partições.")
         hist.update(h)
         hold.update(t)
@@ -185,7 +186,7 @@ def analytical(work, books, lake):
 def report(out, result, olap, sample):
     (out / "metricas.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf8")
     cards = "".join(f'<tr><th scope="row">{escape(name)}</th>'+ "".join(f"<td>{v:.1%}</td>" for v in vals.values())+"</tr>" for name,vals in result["metricas"].items())
-    sales = "".join(f"<tr><td>{m}</td><td>{escape(g)}</td><td>{n}</td><td>{c/100:.2f}</td></tr>" for m,g,n,c in olap)
+    sales = "".join(f"<tr><td>{escape(m)}</td><td>{escape(g)}</td><td>{n}</td><td>{c/100:.2f}</td></tr>" for m,g,n,c in olap)
     titles = "".join("<li>"+escape(x)+"</li>" for x in sample)
     (out / "relatorio.html").write_text(f"""<!doctype html><html lang="pt-BR"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Livraria | Recomendações</title>
@@ -195,6 +196,34 @@ def report(out, result, olap, sample):
 <h2>Exemplo de recomendações</h2><p>Histórico pré-corte do leitor sintético {result["leitor_exemplo"]}. Títulos já vistos são removidos.</p><ol>{titles}</ol>
 <h2>Vendas por mês e gênero</h2><table><thead><tr><th>Mês</th><th>Gênero</th><th>Pedidos</th><th>Receita simulada</th></tr></thead><tbody>{sales}</tbody></table>
 <footer>Laboratório autoral inspirado no curso da UNAM. Não representa resultados de uma empresa.</footer></html>""", encoding="utf8")
+
+
+def validate_reconciliation(hist, counts, pairs, parts, olap, sales):
+    """Valida consistência mesmo quando o Python é executado com -O."""
+    single_counts = Counter()
+    single_pairs = Counter()
+    for seen in hist.values():
+        single_counts.update(seen)
+        single_pairs.update(itertools.combinations(sorted(seen), 2))
+    if counts != single_counts or pairs != single_pairs:
+        raise ValueError("Contagens de coocorrência divergentes.")
+    if not sum(p[4][0] for p in parts) == sum(s[2] for s in olap) == len(sales):
+        raise ValueError("Contagem de pedidos divergente.")
+    if not sum(p[4][1] for p in parts) == sum(s[3] for s in olap) == sum(s.cents for s in sales):
+        raise ValueError("Receita divergente.")
+
+
+def evaluate_predictions(hist, hold, books, counts, pairs):
+    scores = defaultdict(list)
+    for uid, real in hold.items():
+        seen = hist.get(uid, set())
+        truth = real - seen
+        if truth:
+            for name, prediction in zip(("Popularidade", "Coocorrência"), recommend(seen, books, counts, pairs)):
+                if set(prediction) & seen:
+                    raise ValueError("Recomendação contém livro já conhecido.")
+                scores[name].append(at_k(prediction, truth))
+    return scores
 
 
 def run(out, cutoff=CUTOFF, reader=42):
@@ -209,22 +238,8 @@ def run(out, cutoff=CUTOFF, reader=42):
     with ProcessPoolExecutor(max_workers=PARTITIONS) as pool:
         parts = list(pool.map(profile,args))
     hist,hold,counts,pairs = aggregate(parts)
-    single_counts = Counter()
-    single_pairs = Counter()
-    for seen in hist.values():
-        single_counts.update(seen)
-        single_pairs.update(itertools.combinations(sorted(seen), 2))
-    assert counts == single_counts and pairs == single_pairs
-    assert sum(p[4][0] for p in parts) == sum(s[2] for s in olap) == len(sales)
-    assert sum(p[4][1] for p in parts) == sum(s[3] for s in olap) == sum(s.cents for s in sales)
-    scores = defaultdict(list)
-    for uid, real in hold.items():
-        seen = hist.get(uid, set())
-        truth = real - seen
-        if truth:
-            for name, prediction in zip(("Popularidade", "Coocorrência"), recommend(seen, books, counts, pairs)):
-                assert not set(prediction) & seen
-                scores[name].append(at_k(prediction, truth))
+    validate_reconciliation(hist, counts, pairs, parts, olap, sales)
+    scores = evaluate_predictions(hist, hold, books, counts, pairs)
     sample = [books[b]["titulo"] for b in recommend(hist.get(reader, set()),books,counts,pairs)[1]]
     result = {"leitor_exemplo":reader,"recomendacoes_exemplo":sample,"origem":"sintetica", "livros":len(books),"compras":len(sales),"leituras":len(reads),
               "particoes":[{"pedidos":p[4][0],"receita_centavos":p[4][1]} for p in parts],

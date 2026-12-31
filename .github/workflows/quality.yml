@@ -1,0 +1,36 @@
+name: UNAM bookstore quality
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: '.'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install quality tools
+        run: |
+          python -m pip install pip==26.3.1 setuptools==84.1.0
+          python -m pip install -r requirements-dev.txt
+          python -m pip check
+      - name: Test and execute the real CLI with 100% Python coverage
+        run: |
+          python -m coverage run --include=bookstore.py -m pytest -q -W error tests
+          python -m coverage run --append --include=bookstore.py bookstore.py --output artifacts/ci
+          python -m coverage report -m --fail-under=100
+      - name: Reconcile stored and reproduced reports
+        run: |
+          cmp resultados/metricas.json artifacts/ci/metricas.json
+          cmp resultados/relatorio.html artifacts/ci/relatorio.html
+      - name: Security and dependency audit
+        run: |
+          python -m bandit bookstore.py
+          python -m pip_audit --local
